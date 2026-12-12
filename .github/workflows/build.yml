@@ -36,6 +36,9 @@ jobs:
         run: |
           npx expo export --platform android > bundle.log 2>&1 || { grep -n -m5 -B3 -A10 -iE "unable to resolve|SyntaxError|Error:" bundle.log | head -80; exit 1; }
       - run: npx expo prebuild --platform android --no-install
+      - name: Align Kotlin and Compose versions
+        run: |
+          echo "android.kotlinVersion=1.9.25" >> android/gradle.properties
       - name: Configure Maven fallback
         run: |
           mkdir -p "$HOME/.gradle/init.d"
