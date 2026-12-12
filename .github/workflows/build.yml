@@ -36,40 +36,23 @@ jobs:
         run: |
           npx expo export --platform android > bundle.log 2>&1 || { grep -n -m5 -B3 -A10 -iE "unable to resolve|SyntaxError|Error:" bundle.log | head -80; exit 1; }
       - run: npx expo prebuild --platform android --no-install
-      - name: Configure Gradle (Maven mirror + retries)
+      - name: Gradle network retries
         run: |
-          mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
-          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-          beforeSettings { settings ->
-            settings.pluginManagement.repositories {
-              maven { url mirror }
-            }
-          }
-          allprojects {
-            buildscript.repositories {
-              maven { url mirror }
-            }
-            repositories {
-              maven { url mirror }
-            }
-          }
-          EOF
           {
-            echo "systemProp.org.gradle.internal.repository.max.tentatives=6"
-            echo "systemProp.org.gradle.internal.repository.initial.backoff=3000"
-            echo "systemProp.org.gradle.internal.http.connectionTimeout=60000"
-            echo "systemProp.org.gradle.internal.http.socketTimeout=60000"
+            echo "systemProp.org.gradle.internal.repository.max.tentatives=8"
+            echo "systemProp.org.gradle.internal.repository.initial.backoff=5000"
+            echo "systemProp.org.gradle.internal.http.connectionTimeout=90000"
+            echo "systemProp.org.gradle.internal.http.socketTimeout=90000"
           } >> android/gradle.properties
       - name: Build release APK
         working-directory: android
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
         run: |
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5; do
             ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a && exit 0
-            echo "Attempt $i failed, retrying in 60s"
-            sleep 60
+            echo "Attempt $i failed, retrying in 90s"
+            sleep 90
           done
           exit 1
       - uses: actions/upload-artifact@v4
