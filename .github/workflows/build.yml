@@ -26,7 +26,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
       - name: Install dependencies
         run: |
           npm install --legacy-peer-deps
@@ -37,6 +36,15 @@ jobs:
         run: |
           npx expo export --platform android > bundle.log 2>&1 || { grep -n -m5 -B3 -A10 -iE "unable to resolve|SyntaxError|Error:" bundle.log | head -80; exit 1; }
       - run: npx expo prebuild --platform android --no-install
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
       - name: Build release APK
         working-directory: android
         run: |
